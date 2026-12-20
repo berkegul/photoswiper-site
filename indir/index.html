@@ -1,0 +1,145 @@
+<!doctype html>
+<!-- Paylaşım linki. iPhone ve iPad'de kısa gösteriden sonra App Store açılır; öteki cihazlarda sayfa kalır.
+     ?k=instagram gibi bir ek, indirmeyi App Store Connect'te "link-instagram" adıyla ayırır.
+     noindex, sitemap'te yok. Metinler aşağıdaki METIN nesnesinde. Kalıp: Tools/site/indir.html -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PhotoSwiper</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#57aeff">
+<meta name="description" content="Galerini kaydırarak temizle. iPhone ve iPad için.">
+<meta name="apple-itunes-app" content="app-id=6766858128">
+<meta property="og:title" content="PhotoSwiper">
+<meta property="og:description" content="Galerini kaydırarak temizle. iPhone ve iPad için.">
+<meta property="og:image" content="https://berkegul.github.io/photoswiper-site/gorsel/paylasim.jpg">
+<link rel="icon" href="../gorsel/simge.png">
+<link rel="preload" as="image" href="../gorsel/ucan.webp">
+<style>
+*{box-sizing:border-box}
+html{height:100%;background:#0a5fe6;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100svh;color:#fff;font:19px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:linear-gradient(#5ab0ff,#1d7dfb 52%,#0a5ce0);overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(20px,env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
+#kova{flex:1 1 auto;width:100%;min-height:300px}
+h1{font-size:clamp(42px,11.5vw,72px);line-height:1.05;letter-spacing:-.035em;font-weight:800;margin:0}
+p{margin:12px auto 0;max-width:30ch;font-weight:500;text-wrap:balance}
+.git{display:inline-block;margin-top:26px;background:#fff;color:#0056d0;font-weight:700;font-size:20px;text-decoration:none;padding:17px 36px;border-radius:99px;box-shadow:0 14px 34px -10px rgba(0,30,110,.55);transition:transform .16s}
+.git:active{transform:scale(.96)}.git:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.ipucu{font-size:15px;margin-top:18px;font-weight:500}
+.qr{display:none}
+@media(min-width:900px) and (pointer:fine){.alt{display:flex;align-items:center;gap:44px;text-align:left}p{margin-inline:0}.qr{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:15px;font-weight:600}.qr img{width:148px;height:148px;padding:14px;background:#fff;border-radius:22px;display:block}}
+@media(max-height:560px){#kova{min-height:200px}h1{font-size:38px}}
+@media(prefers-reduced-motion:reduce){.ipucu{display:none}.git{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+<div id="kova"></div>
+<div class="alt">
+<div>
+<h1>PhotoSwiper</h1>
+<p id="m">Galerini kaydırarak temizle. iPhone ve iPad için.</p>
+<a class="git" id="d" href="https://apps.apple.com/app/apple-store/id6766858128?pt=128870104&amp;ct=link&amp;mt=8">App Store'da aç</a>
+<p class="ipucu" id="i">Ekrana dokun, bir fotoğraf da sen at.</p>
+</div>
+<div class="qr"><img src="../gorsel/qr.svg" alt="" width="148" height="148"><span id="q">iPhone'unla okut</span></div>
+</div>
+</main>
+<script>
+(() => {
+  const el = id => document.getElementById(id), n = navigator, d = el('d');
+  const METIN = {
+    de: ['Im App Store öffnen', 'Räum deine Fotos per Wischen auf. Für iPhone und iPad.', 'Tippe irgendwohin und wirf selbst ein Foto weg.', 'Mit dem iPhone scannen'],
+    en: ['Open in App Store', 'Clean up your photos by swiping. For iPhone and iPad.', 'Tap anywhere to throw a photo in.', 'Scan with your iPhone']
+  };
+  const dil = (n.language || '').slice(0, 2);
+  if (dil !== 'tr') { const t = METIN[dil] || METIN.en; document.documentElement.lang = METIN[dil] ? dil : 'en'; [d, el('m'), el('i'), el('q')].forEach((e, i) => e.textContent = t[i]); }
+  const k = (new URLSearchParams(location.search).get('k') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20);
+  if (k) d.href = d.href.replace('ct=link', 'ct=link-' + k);
+
+  // App Store'a geçiş: gösteri başladıktan 1,25 sn sonra, görseller gecikirse en geç 2 sn'de. Mağazadan geri dönen yeniden fırlatılmaz.
+  const sakin = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const apple = /iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1);
+  let gitti = false; try { gitti = sessionStorage.getItem('gitti') === '1'; } catch (e) {}
+  const git = () => { if (gitti) return; gitti = true; try { sessionStorage.setItem('gitti', '1'); } catch (e) {} location.replace(d.href); };
+  if (apple && !gitti) setTimeout(git, sakin ? 0 : 2000);
+
+  // --- sahne: katmanlar 560×810'luk aynı kutuda; birim (u) = kutu pikseli ---
+  const c = el('c'), x = c.getContext('2d'), kutu = el('kova'); if (!x) return;
+  const yukle = ad => new Promise((r, h) => { const i = new Image(); i.onload = () => r(i); i.onerror = h; i.src = '../gorsel/' + ad + '.webp'; });
+  const RENK = '#9db4c9 #ff9d66 #a98bff #ffd27a #7fdcb4 #ff9f8a #ffcf5c #f5c08a #7c9bff #c7b299 #7fd6e8 #ffb070'.split(' ');
+  const FW = 180, FH = 240, ADET = 12, AGIZ = { x: 300, y: 346 }, R = Math.random, ara = (a, b) => a + (b - a) * R();
+  let W, H, u, ox, oy, K, buz = [], ucan = [], icte = [], toz = [], sira = Math.floor(R() * ADET), son = 0, sonraki = 0, bas = 0;
+  const yay = { kova: { v: 0, p: 0 }, kapak: { v: 0, p: 0 } };   // küçük yaylar: ezilme ve kapak sallanması
+
+  const olc = () => {
+    const o = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * o; c.height = H * o; x.setTransform(o, 0, 0, o, 0, 0);
+    const r = kutu.getBoundingClientRect(), ust = r.top + scrollY; u = Math.min(r.width * .8 / 560, (r.height - 34) / 810, .78); ox = r.left + r.width / 2 - 296 * u; oy = ust + Math.max(6, (r.height - 810 * u) * .55);
+  };
+  const at = (bx, by, sure) => {                                    // bx,by: ekrandaki başlangıç
+    const mx = AGIZ.x + ara(-95, 95), hx = ox + mx * u, hy = oy + AGIZ.y * u;
+    ucan.push({ f: sira++ % ADET, t0: son, sure: sure || ara(640, 860), a: [bx, by], b: [bx + (hx - bx) * .35, Math.min(by, hy - 330 * u) - ara(40, 150) * u], c: [hx, hy - ara(430, 560) * u], e: [hx, hy + 210 * u], r0: ara(-2.4, 2.4), r1: ara(-.35, .35), s0: ara(.95, 1.25) });
+  };
+  const kenardan = () => { const y = R(), g = 130 * u; y < .4 ? at(-g, ara(.05, .75) * H) : y < .8 ? at(W + g, ara(.05, .75) * H) : at(ara(.1, .9) * W, -g); };
+
+  const kart = (f, px, py, r, s, rozet) => {
+    const w = 150 * u * s, h = 200 * u * s, k = 15 * u * s; x.save(); x.translate(px, py); x.rotate(r);
+    x.shadowColor = 'rgba(0,28,105,.34)'; x.shadowBlur = 22 * u * s; x.shadowOffsetY = 9 * u * s; x.fillStyle = '#fff'; yuvar(-w / 2, -h / 2, w, h, k * 1.4); x.fill(); x.shadowColor = 'transparent';
+    const p = 7 * u * s; x.save(); yuvar(-w / 2 + p, -h / 2 + p, w - 2 * p, h - 2 * p, k); x.clip(); x.drawImage(K.ucan, f * FW, 0, FW, FH, -w / 2 + p, -h / 2 + p, w - 2 * p, h - 2 * p); x.restore();
+    if (rozet) { const q = 27 * u * s, g = 10 * u * s; x.translate(w / 2 - 10 * u * s, -h / 2 + 10 * u * s); x.beginPath(); x.arc(0, 0, q, 0, 7); x.fillStyle = '#f23334'; x.fill(); x.beginPath(); x.moveTo(-g, -g); x.lineTo(g, g); x.moveTo(g, -g); x.lineTo(-g, g); x.strokeStyle = '#fff'; x.lineWidth = 7.5 * u * s; x.lineCap = 'round'; x.stroke(); }
+    x.restore();
+  };
+  const yuvar = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+  const yildiz = (px, py, s, a) => { x.globalAlpha = a; x.drawImage(K.yildiz, px - 62 * s, py - 62 * s, 124 * s, 124 * s); x.globalAlpha = 1; };
+  const B = (o, t, i) => { const q = 1 - t; return q * q * q * o.a[i] + 3 * q * q * t * o.b[i] + 3 * q * t * t * o.c[i] + t * t * t * o.e[i]; };
+  const katman = (i, f) => x.drawImage(i, ox, oy, 560 * u, 810 * u);
+
+  const ciz = z => {
+    const dt = Math.min(.034, (z - son) / 1000 || 0); son = z; x.clearRect(0, 0, W, H); x.save(); x.translate(0, -scrollY);
+    for (const y of [yay.kova, yay.kapak]) { y.v += (-y.p * 420 - y.v * 13) * dt; y.p += y.v * dt; }
+    // sahneye giriş
+    const g = sakin ? 1 : Math.min(1, (z - bas) / 380), gir = 1 - Math.pow(1 - g, 3), tx = ox + 300 * u, ty = oy + 800 * u;
+    const duruk = () => { x.translate(tx, ty); x.scale((.82 + .18 * gir) * (1 + yay.kova.p * .5), (.82 + .18 * gir) * (1 - yay.kova.p)); x.translate(-tx, -ty); };
+    // zemin gölgesi
+    x.save(); x.translate(ox + 318 * u, oy + 772 * u); x.scale(1, .2); const gr = x.createRadialGradient(0, 0, 60 * u, 0, 0, 290 * u); gr.addColorStop(0, 'rgba(0,34,130,.5)'); gr.addColorStop(1, 'rgba(0,34,130,0)'); x.fillStyle = gr; x.fillRect(-300 * u, -300 * u, 600 * u, 600 * u); x.restore();
+    // parıltılar
+    [[-6, 105, .95, 0], [596, 480, .62, 2.1], [34, 664, .46, 4]].forEach(([a, b, s, f]) => { const w = sakin ? 1 : .82 + .18 * Math.sin(z / 620 + f); yildiz(ox + a * u, oy + b * u, s * u * w * gir, .55 + .45 * w); });
+    x.save(); duruk(); katman(K.arka);
+    x.save(); const kx = ox + 60 * u, ky = oy + 285 * u; x.translate(kx, ky); x.rotate(-yay.kapak.p); x.translate(-kx, -ky - yay.kapak.p * 60 * u); katman(K.kapak); x.restore(); x.restore();
+
+    const arkada = [], onde = [];
+    ucan = ucan.filter(o => { const t = (z - o.t0) / o.sure; if (t < 0) return true; if (t >= 1) { dustu(o); return false; } const e = t * t * (1.55 - .55 * t); o.x = B(o, e, 0); o.y = B(o, e, 1); o.r = o.r0 * (1 - e) + o.r1 * e; o.s = o.s0 * (1 - e) + .82 * e; (e > .7 ? arkada : onde).push(o); return true; });
+    arkada.forEach(o => kart(o.f, o.x, o.y, o.r, o.s, true));
+    // kova önü, üstüne buzlu yüzeyden seçilen renkler (gövdenin içine kırpılı)
+    x.save(); duruk(); katman(K.on); const P = (a, b) => [ox + a * u, oy + b * u];
+    x.beginPath(); x.moveTo(...P(80, 422)); x.quadraticCurveTo(...P(300, 506), ...P(520, 422)); x.lineTo(...P(486, 722)); x.quadraticCurveTo(...P(300, 806), ...P(114, 722)); x.closePath(); x.clip();
+    icte.forEach(o => { o.y += (o.h - o.y) * Math.min(1, dt * 7); o.a = Math.min(1, o.a + dt * 5); x.save(); x.translate(...P(o.x, o.y)); x.rotate(o.r); x.globalAlpha = .42 * o.a; x.drawImage(buz[o.f], -120 * u, -150 * u, 240 * u, 300 * u); x.restore(); });
+    x.restore();
+    onde.forEach(o => kart(o.f, o.x, o.y, o.r, o.s, true));
+    toz = toz.filter(o => { o.t += dt; if (o.t > o.o) return false; o.vy += 900 * u * dt; o.x += o.vx * dt; o.y += o.vy * dt; yildiz(o.x, o.y, o.s * (1 - o.t / o.o), 1); return true; });
+    x.restore();
+    if (!sakin) { if (z > sonraki && ucan.length < 3) { kenardan(); sonraki = z + ara(1100, 1900); } requestAnimationFrame(ciz); }
+  };
+  const dustu = o => {
+    yay.kova.v += .62; yay.kapak.v += 1.5;
+    icte.push({ f: o.f, a: 0, x: ara(165, 435), y: 440, h: 690 - Math.min(icte.length, 9) * 19 + ara(-14, 14), r: ara(-.6, .6) }); if (icte.length > 11) icte.shift();
+    for (let i = 0; i < 4; i++) toz.push({ x: ox + (AGIZ.x + ara(-150, 150)) * u, y: oy + AGIZ.y * u, vx: ara(-260, 260) * u, vy: ara(-620, -330) * u, s: ara(.12, .26) * u, t: 0, o: ara(.5, .85) });
+  };
+
+  Promise.all(['kova-arka', 'kova-kapak', 'kova-on', 'kova-yildiz', 'ucan'].map(yukle)).then(([arka, kapak, on, yildizG, ucanG]) => {
+    K = { arka, kapak, on, yildiz: yildizG, ucan: ucanG };
+    buz = RENK.map(r => { const t = document.createElement('canvas'); t.width = 96; t.height = 120; const b = t.getContext('2d'); b.shadowColor = r; b.shadowBlur = 11; b.shadowOffsetX = 200; b.fillStyle = '#000'; b.fillRect(-200 + 22, 22, 52, 76); return t; });   // yumuşak kenarlı renk lekesi
+    olc(); addEventListener('resize', () => { olc(); if (sakin) ciz(0); });
+    if (sakin) return ciz(0);
+    requestAnimationFrame(z => {
+      son = bas = z; for (let i = 0; i < 10; i++) { son = z + i * 46; kenardan(); } if (apple) setTimeout(git, 1250); son = z; sonraki = z + 2100; ciz(z);
+      document.querySelector('main').addEventListener('pointerdown', e => { if (!e.target.closest('a') && ucan.length < 14) at(e.clientX, e.clientY + scrollY, 760); });
+    });
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>
